@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { access, chmod, copyFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { connect } from 'node:net';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { apiReuseError, expoReuseError, expoManifestUrl } from './dev-reuse.mjs';
 
@@ -73,7 +73,7 @@ try {
   }
   else {
     if (await portIsOpen(3001)) throw new Error('3001 포트를 다른 서버가 사용 중입니다. 해당 서버를 확인한 후 다시 실행해 주세요.');
-    launch(process.execPath, ['src/server.mjs'], api, { ...process.env, API_HOST: '0.0.0.0', PORT: '3001' });
+    launch(process.execPath, ['--import', pathToFileURL(resolve(root, 'scripts/search-env.mjs')).href, 'src/server.mjs'], api, { ...process.env, API_HOST: '0.0.0.0', PORT: '3001' });
     await waitFor(async () => (await health())?.service === 'kit-professor-ai-api');
   }
   const manifest = () => json(expoManifestUrl(), { Accept: 'application/json', 'expo-platform': 'ios' });
@@ -88,10 +88,10 @@ try {
     if (await portIsOpen(8081)) throw new Error('8081 포트를 다른 서버가 사용 중입니다. 해당 서버를 확인한 후 다시 실행해 주세요.');
     // Model and database credentials belong only to the API process.
     const expoEnv = { ...process.env };
-    for (const name of ['GROQ_API_KEY', 'GEMINI_API_KEY', 'DATABASE_URL', 'CALENDAR_WORKER_DATABASE_URL', 'CALENDAR_TEST_DATABASE_URL', 'NOTICE_WORKER_DATABASE_URL', 'NOTICE_STORAGE_SECRET', 'NOTICE_STORAGE_URL', 'REACT_NATIVE_PACKAGER_HOSTNAME']) delete expoEnv[name];
+    for (const name of ['GROQ_API_KEY', 'GENAIUS_REMOTE_API_KEY', 'GENAIUS_REVIEW_TOKEN', 'GENAIUS_REVIEW_WRITE_KEY', 'GEMINI_API_KEY', 'DATABASE_URL', 'CALENDAR_WORKER_DATABASE_URL', 'CALENDAR_TEST_DATABASE_URL', 'NOTICE_WORKER_DATABASE_URL', 'NOTICE_STORAGE_SECRET', 'NOTICE_STORAGE_URL', 'REACT_NATIVE_PACKAGER_HOSTNAME']) delete expoEnv[name];
     launch(process.execPath, [expoCli, 'start', '--host', 'lan', '--port', '8081', ...(process.argv.includes('--web') ? ['--web'] : [])], mobile, expoEnv);
     await waitFor(async () => ours(await manifest()));
   }
   console.log('\n교수AI 준비 완료 · 웹: http://localhost:8081 · 휴대폰: Expo QR 코드');
-  if (!(await health())?.configured) console.log('키를 apps/api/.env에 저장하면 다음 요청부터 반영됩니다.');
+  if (!(await health())?.pipelines?.genaius?.modelConfigured) console.log('키를 apps/api/.env에 저장하면 다음 요청부터 반영됩니다.');
 } catch (error) { console.error(error.message); stop(1); }

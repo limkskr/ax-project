@@ -36,3 +36,20 @@ apps/api/data/
 # Python extraction worker caches
 __pycache__/
 *.pyc
+
+# Local GenAIus development and private deployment material
+.venv/
+models/
+*.safetensors
+*.sqlite*
+*.user
+team-logins*
+ssh-config
+known_hosts*
+provider.env
+runtime.env
+.aws/
+.ssh/
+*.zip
+*.tar
+*.tar.gz

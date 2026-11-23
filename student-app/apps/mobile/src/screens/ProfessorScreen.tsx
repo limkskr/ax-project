@@ -22,7 +22,7 @@ export default function ProfessorScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="내 기본정보 수정" onPress={() => router.push({ pathname: '/profile', params: { edit: '1' } })} style={styles.profileButton}>
         <UserRound size={16} color={colors.muted} /><Text style={styles.profileName}>{profile.name}</Text>{width >= 500 && <ChevronRight size={14} color={colors.muted} />}
       </Pressable></View></View>
-    <ProfessorDirectory profile={profile} onSelect={open} addedProfessorIds={session.conversations.map(conversation => conversation.professorId)} />
+    <ProfessorDirectory profile={profile} onSelect={open} addedProfessorIds={session.professorIds} />
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({

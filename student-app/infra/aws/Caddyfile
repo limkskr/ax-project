@@ -1,0 +1,17 @@
+{$KIT_HOST} {
+	route {
+		basic_auth {
+			import {$KIT_ACCOUNTS:/etc/caddy/kit-team}/*.user
+		}
+		header Cache-Control "private, no-store"
+		@api path /api/health /api/chat /api/genaius/progress
+		reverse_proxy @api {$KIT_API:127.0.0.1:3001} {
+			header_up -Authorization
+		}
+		respond /api/* 404
+		root * {$KIT_WEB:/opt/kit-ai/current/web}
+		try_files {path} /index.html
+		encode gzip
+		file_server
+	}
+}

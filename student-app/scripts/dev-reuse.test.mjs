@@ -5,10 +5,10 @@ import { apiReuseError, expoReuseError, expoManifestUrl } from './dev-reuse.mjs'
 test('loopback-only and older API servers require a clear restart instruction', () => {
   assert.match(apiReuseError({ network: 'loopback' }), /Ctrl\+C/);
   assert.match(apiReuseError({}), /npm run dev/);
-  assert.equal(apiReuseError({ network: 'lan', mode: 'groq-only' }), null);
+  assert.equal(apiReuseError({ network: 'lan', pipelines: { genaius: {} } }), null);
 });
 test('an older calendar API cannot silently be reused by the app-only launcher', () => {
-  assert.match(apiReuseError({ network: 'lan' }), /Ctrl\+C/);
+  assert.match(apiReuseError({ network: 'lan', mode: 'groq-only' }), /Ctrl\+C/);
 });
 test('existing Expo servers with a simulator-only advertised host cannot be called phone-ready', () => {
   for (const hostUri of ['127.0.0.1:8081', 'localhost:8081', '[::1]:8081']) {

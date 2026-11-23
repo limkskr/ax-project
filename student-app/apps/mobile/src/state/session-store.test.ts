@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { emptySession, openConversation } from '../domain/session';
+import { createConversation, emptySession } from '../domain/rooms';
 import type { SessionData, StudentProfile } from '../domain/types';
 import { createSessionStore } from './session-store';
 
 const profile: StudentProfile = { name: '금오인', studentNumber: '20260001', grade: '2', unitId: 'computing', programId: 'ai' };
-const saved = openConversation({ ...emptySession('original-student'), profile }, 'ai-001', 'original-window', 100);
+const saved = createConversation({ ...emptySession('original-student'), profile }, 'ai-001');
 
 describe('session persistence recovery', () => {
   it('blocks writes after a read failure and restores the original window on retry', async () => {
@@ -22,8 +22,9 @@ describe('session persistence recovery', () => {
     await store.getState().retrySave();
     expect(store.getState().session).toEqual(saved);
     expect(store.getState().storageError).toBeNull();
+    await store.getState().selectProfessor('computer-011');
     await store.getState().selectProfessor('ai-001');
-    expect(writes[0].conversations[0].id).toBe('original-window');
+    expect(writes.at(-1)?.lastRoomId).toBe(saved.lastRoomId);
   });
 
   it('does not overwrite corrupted persisted data with a fresh profile', async () => {

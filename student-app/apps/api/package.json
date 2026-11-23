@@ -6,7 +6,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "start": "node src/server.mjs",
+    "start": "node --import ../../scripts/search-env.mjs src/server.mjs",
     "test": "node --test test/*.test.mjs"
   }
 }

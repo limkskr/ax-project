@@ -1,0 +1,24 @@
+[Unit]
+Description=KIT professor AI student web API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kit-ai
+Group=kit-ai
+WorkingDirectory=/opt/kit-ai/current
+ExecStart=/opt/kit-ai/node/bin/node apps/api/src/server.mjs
+EnvironmentFile=/etc/kit-ai/provider.env
+EnvironmentFile=/etc/kit-ai/runtime.env
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+StateDirectory=kit-ai-runtime
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

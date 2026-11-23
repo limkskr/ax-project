@@ -1,12 +1,14 @@
 {
   "name": "kit-professor-ai-workspace",
   "private": true,
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "node scripts/dev.mjs --web",
-    "api": "node apps/api/src/server.mjs",
-    "test": "node --test scripts/*.test.mjs && npm --prefix apps/api test && npm --prefix apps/mobile test",
+    "api": "node --import ./scripts/search-env.mjs apps/api/src/server.mjs",
+    "test": "node --test scripts/*.test.mjs workers/knowledge/genaius/retrieval.test.mjs && npm --prefix apps/api test && npm --prefix apps/mobile test",
     "check": "npm --prefix apps/mobile run typecheck && npm --prefix apps/mobile run lint"
   }
 }

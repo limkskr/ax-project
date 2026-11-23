@@ -3,7 +3,9 @@ import { AlertCircle } from 'lucide-react-native';
 import { useAppStore } from '../state/store';
 import { colors, fonts } from '../theme';
 export function StorageNotice() {
-  const { storageError, retrySave, loadFailed } = useAppStore();
+  const storageError = useAppStore(s => s.storageError);
+  const loadFailed = useAppStore(s => s.loadFailed);
+  const retrySave = useAppStore(s => s.retrySave);
   if (!storageError) return null;
   return <View accessibilityRole="alert" style={styles.notice}><AlertCircle size={17} color={colors.danger} /><Text style={styles.text}>{storageError}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={loadFailed ? '저장 정보 다시 불러오기' : '저장 다시 시도'} onPress={() => void retrySave()} style={styles.retry}><Text style={styles.retryText}>다시 시도</Text></Pressable>

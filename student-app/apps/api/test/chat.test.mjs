@@ -102,6 +102,24 @@ test('rejects foreign browser origins and allows the local Expo preview', async 
   assert.equal(calls, 1);
 });
 
+test('the LAN preview accepts only the Expo origin on the actual private interface serving this API', async () => {
+  const { allowedOrigin } = await import('../src/server.mjs');
+  assert.equal(allowedOrigin('http://192.168.4.18:8081', '::ffff:192.168.4.18'),true);
+  assert.equal(allowedOrigin('http://172.30.1.4:8081','172.30.1.4'),true);
+  assert.equal(allowedOrigin('http://192.168.4.19:8081','192.168.4.18'),false);
+  assert.equal(allowedOrigin('http://192.168.4.18:8000','192.168.4.18'),false);
+  assert.equal(allowedOrigin('http://203.0.113.8:8081','203.0.113.8'),false);
+});
+
+test('a deployed API accepts only its configured browser origin', async () => {
+  const { allowedOrigin } = await import('../src/server.mjs');
+  const origin = 'https://team.example.org';
+  assert.equal(allowedOrigin(origin, '127.0.0.1', origin), true);
+  assert.equal(allowedOrigin('http://team.example.org', '127.0.0.1', origin), false);
+  assert.equal(allowedOrigin('http://localhost:8081', '127.0.0.1', origin), false);
+  assert.equal(allowedOrigin('https://other.example.org', '127.0.0.1', origin), false);
+});
+
 test('rejects oversized JSON bodies before provider usage', async t => {
   const { post } = await setup(t, async () => { assert.fail('provider must not be called'); });
   assert.equal((await post({ ...payload, padding: 'x'.repeat(65536) })).status, 413);

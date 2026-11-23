@@ -10,7 +10,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppStore } from '../state/store';
 import { colors } from '../theme';
 export default function RootLayout() {
-  const { hydrate, ready } = useAppStore();
+  const hydrate = useAppStore(s => s.hydrate);
+  const ready = useAppStore(s => s.ready);
   const [loaded, error] = useFonts({ NotoRegular: NotoSansKR_400Regular, NotoMedium: NotoSansKR_500Medium, NotoBold: NotoSansKR_700Bold });
   useEffect(() => { void hydrate(); }, [hydrate]);
   if (!ready || (!loaded && !error)) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, gap: 16 }}>

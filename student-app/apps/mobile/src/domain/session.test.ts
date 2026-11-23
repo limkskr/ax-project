@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validateProfile } from './profile';
-import { emptySession, openConversation, readPersistedSession } from './session';
-import type { ProfileInput, SessionData } from './types';
+import { createConversation, emptySession, openProfessor, openRoom } from './rooms';
+import { readPersistedSession } from './session';
+import type { ProfileInput } from './types';
 const profile: ProfileInput = { name: '금오인', studentNumber: '20261001', grade: '2', unitId: 'computing', programId: 'ai' };
 describe('profile validation', () => {
   it('requires basic info without inventing an exact student-number length', () => {
@@ -22,28 +23,39 @@ describe('profile validation', () => {
     expect(validateProfile({ ...profile, unitId: 'general', programId: null }).unitId).toBeTruthy();
   });
 });
-describe('one window per professor', () => {
-  it('reopens an existing professor window without changing the saved student major', () => {
+describe('professors and rooms', () => {
+  it('remembers an empty professor and reopens the most recently selected room, even on same-millisecond selections', () => {
     const state = { ...emptySession('student-a'), profile: { ...profile, programId: 'ai' } };
-    const once = openConversation(state, 'computer-011', 'window-a', 100);
-    const again = openConversation(once, 'computer-011', 'window-b', 200);
-    expect(again.conversations).toEqual([{ id: 'window-a', professorId: 'computer-011', createdAt: 100, lastOpenedAt: 200 }]);
+    const starter = openProfessor(state, 'computer-011');
+    expect(starter.conversations).toHaveLength(0);
+    expect(starter.lastRoomId).toBeNull();
+    const once = createConversation(starter, 'computer-011', undefined, 100);
+    const twice = createConversation(once, 'computer-011', undefined, 100);
+    expect(twice.lastRoomId).not.toBe(once.lastRoomId);
+    const reopened = openRoom(twice, once.lastRoomId!, 100);
+    const emptyProfessor = openProfessor(reopened, 'ai-001');
+    expect(emptyProfessor.professorIds).toEqual(['computer-011', 'ai-001']);
+    expect(emptyProfessor.lastRoomId).toBeNull();
+    const again = openProfessor(emptyProfessor, 'computer-011');
+    expect(again.conversations).toHaveLength(2);
+    expect(again.lastRoomId).toBe(once.lastRoomId);
     expect(again.profile?.programId).toBe('ai');
     expect(again.lastProfessorId).toBe('computer-011');
   });
   it('keeps two homonym professor windows separate', () => {
-    const a = openConversation(emptySession('student-a'), 'environment-002', 'window-a', 100);
-    const b = openConversation(a, 'electronics-019', 'window-b', 200);
+    const a = createConversation(emptySession('student-a'), 'environment-002');
+    const b = createConversation(a, 'electronics-019');
     expect(b.conversations.map(c => c.professorId)).toEqual(['environment-002', 'electronics-019']);
   });
   it('does not create windows for an unknown professor ID', () => {
     const state = emptySession('student-a');
-    expect(openConversation(state, 'missing-id', 'window-a', 100)).toEqual(state);
+    expect(createConversation(state, 'missing-id')).toBe(state);
+    expect(createConversation(state, 'ai-001', 'unknown script')).toBe(state);
   });
 });
 describe('saved session restore', () => {
   it('restores the persisted profile and last opened professor', () => {
-    const state = openConversation({ ...emptySession('student-a'), profile: { ...profile, programId: 'ai' } }, 'ai-001', 'window-a', 100);
+    const state = createConversation({ ...emptySession('student-a'), profile: { ...profile, programId: 'ai' } }, 'ai-001');
     expect(readPersistedSession(JSON.stringify(state))).toEqual(state);
   });
   it('rejects corrupted or unsupported data instead of silently overwriting it', () => {
@@ -51,13 +63,16 @@ describe('saved session restore', () => {
     expect(() => readPersistedSession(JSON.stringify({ version: 2 }))).toThrow();
     expect(readPersistedSession(null)).toBeNull();
   });
-  it('deduplicates restored professor windows and drops an invalid last selection', () => {
-    const state: SessionData = { ...emptySession('student-a'), conversations: [
+  it('retains each selected professor just once and discards legacy rooms and invalid last selection', () => {
+    const state = { version: 1, userId: 'student-a', profile: null, conversations: [
       { id: 'a', professorId: 'ai-001', createdAt: 100, lastOpenedAt: 100 },
       { id: 'b', professorId: 'ai-001', createdAt: 200, lastOpenedAt: 200 }
     ], lastProfessorId: 'unknown' };
     const restored = readPersistedSession(JSON.stringify(state));
-    expect(restored?.conversations).toHaveLength(1);
+    expect(restored?.conversations).toEqual([]);
+    expect(restored?.professorIds).toEqual(['ai-001']);
     expect(restored?.lastProfessorId).toBeNull();
+    expect(restored?.lastRoomId).toBeNull();
+    expect(readPersistedSession(JSON.stringify(restored))).toEqual(restored);
   });
 });

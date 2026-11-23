@@ -1,83 +1,97 @@
-# KIT 교수AI 학생 앱
+# 국립금오공과대학교 교수AI · 학생 앱과 GenAIus
 
-팀원이 각자 Groq API 키로 실행하고 수정하는 **학생용 앱 개발 폴더**입니다. iOS·Android·웹은 Expo / React Native 코드를 공유합니다. 현재 서버는 기본 Groq 대화 전용이며 학사일정 PostgreSQL, 공지사항 수집·검수 자료, RAG, 검색 서비스는 포함하지 않습니다.
+교수를 선택해 자유질문이나 멀티턴 시나리오를 실행하는 Expo 앱과 GenAIus 서버입니다. 팀원은 같은 파이프라인에서 프롬프트, 검색 방식, LLM을 바꿔 결과를 비교할 수 있습니다. 배포판을 바로 사용하려면 팀 계정으로 [학생 웹앱](https://kit-54-218-78-97.sslip.io)에 로그인하세요.
 
-## 처음 실행 — macOS / Windows
+## 처음 실행하기
 
-Node.js **22.13 이상**을 설치하세요. 권장 버전은 `.nvmrc`의 22.23.2입니다.
+Node.js 22.23.2와 Python 3.12(64비트)를 설치한 후 아래 두 명령으로 시작합니다.
 
 ```sh
 git clone https://github.com/limkskr/ax-project.git
 cd ax-project/student-app
-npm run dev
 ```
 
-첫 실행에 앱 패키지를 lockfile 기준으로 설치하고, `apps/api/.env`가 없으면 빈 템플릿을 복사합니다. 최초 설치에는 인터넷이 필요합니다. API 서버는 Node 내장 기능만 사용하므로 별도 DB·서버 패키지 설치가 필요하지 않습니다.
-
-1. [Groq 콘솔](https://console.groq.com/keys)에서 **본인 키**를 발급합니다.
-2. 로컬 편집기로 `apps/api/.env`를 열어 `GROQ_API_KEY=` 뒤에 본인 키를 저장합니다. 채팅이나 커밋에 붙여 넣지 않습니다.
-3. `GROQ_MODEL=qwen/qwen3.8-27b`는 현재 테스트한 설정입니다. 모델 제공 여부·사용 한도는 본인 Groq 계정에서 확인하세요. 다른 모델은 요청 옵션 호환성도 확인해야 합니다.
-4. 개발 터미널을 켜둔 채 [http://localhost:8081](http://localhost:8081)을 엽니다. 키 수정은 다음 요청부터 반영됩니다. 연결 표시는 키 존재 여부이며 실제 모델 요청 성공을 보장하지 않습니다.
-
-UI만 확인할 때에는 키가 없어도 됩니다. 질문 전송에는 키가 필요합니다. 앱은 최근 최대 8개 메시지·합계 3,000자와 교수/전공 정보를 서버로 보내고, 현재 최대 512 출력 토큰의 답변을 한 번에 받습니다. 이름·학번 프로필 필드는 요청에 포함하지 않지만 사용자가 질문 본문에 직접 입력한 내용은 전송됩니다.
-
-### 휴대폰과 에뮬레이터
-
-- **iPhone/Android 실제 기기:** 프로젝트 SDK 57과 호환되는 Expo Go와 같은 네트워크를 사용합니다. `npm run dev`에 표시된 Expo QR/주소로 접속합니다. 웹 주소만 휴대폰에서 여는 것은 네이티브 앱 실행이 아닙니다.
-- **iOS 시뮬레이터:** macOS에 호환 Xcode와 시뮬레이터가 필요합니다. 라이선스 동의는 직접 완료하세요. 개발 서버를 켜둔 상태에서 `npm --prefix apps/mobile run ios`를 실행합니다.
-- **Android:** Android Studio 에뮬레이터를 켜고 `npm --prefix apps/mobile run android`를 실행합니다.
-- 방화벽이 막으면 **신뢰하는 사설 네트워크에서만** 개발용 3001(API)·8081(Expo) 포트를 허용하세요. 이 서버는 로그인·사용자별 인증이 없는 로컬 개발용이므로 인터넷에 공개하지 않습니다.
-- 별도 개발 서버를 사용할 때에만 `apps/mobile/.env.example`을 `.env`로 복사해 `EXPO_PUBLIC_API_URL`을 설정합니다. 모바일 환경변수에는 API 키를 넣지 않습니다.
-- 이번 배포 검증은 macOS의 웹과 iOS·Android 번들 생성 기준이며, Windows와 실제 Android 기기 동작은 팀원 환경에서 확인해야 합니다.
-
-## 화면과 현재 범위
-
-- 기본정보: 이름·학번·학년·학부/전공 입력 및 수정.
-- 최초 교수 선택: 학부/전공 필터, 이름 검색, 명예교수 포함.
-- 대화창: 교수별 창과 이력, 전송 상태, 실패 재시도.
-- 교수 추가 팝업: 이미 추가한 교수는 `추가됨 / 기존 대화로 돌아가기`.
-- 답변 렌더링: 제목, 강조, 목록, 코드, 표, 링크, MathJax 수식.
-- 자료가 없는 학교 일정·요건 질문: 공식 자료 미연결 안내. 일반 학습 질문은 Groq로 전달합니다. 분류는 규칙 기반으로 모든 자연어 표현을 완벽히 구분하지는 않습니다.
-
-화면의 학사 안내 문구는 프로젝트 목적을 나타내며, 현재 학교 근거 검색이 연결되어 있다는 뜻이 아닙니다. 교수 명단은 2026-10-04 공식 공개 페이지 조사 스냅샷(264명)이고, 가상 교수AI는 실제 교수 본인·개인 의견을 대변하지 않습니다. 각 교수의 모델을 따로 학습하지 않고 같은 모델에 교수 이름·전공 문맥을 전달합니다.
-
-## 폴더 구조
-
-```text
-student-app/
-  apps/mobile/       Expo 앱: src/app 경로, screens, components, catalog, state
-  apps/api/          Groq 중계 API: 키는 이 폴더의 로컬 .env에만 보관
-  scripts/           두 개발 서버를 함께 실행하는 도구와 테스트
-  README.md
-```
-
-프로필·대화는 휴대폰에서는 SQLite, 웹에서는 localStorage에 저장합니다. 이 로컬 저장 기능은 유지하며 서버 PostgreSQL은 사용하지 않습니다. 계정 로그인·기기 간 동기화·교수용 관리자 화면은 없습니다. 키와 대화 이력은 GitHub를 통해 공유하지 않습니다.
-
-## 검증과 수정
+**macOS 또는 Linux**
 
 ```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r workers/knowledge/genaius/requirements-cpu.txt
+.venv/bin/python scripts/prepare-search.py
+cp -n apps/api/.env.example apps/api/.env
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r workers/knowledge/genaius/requirements-cpu.txt
+.\.venv\Scripts\python.exe scripts/prepare-search.py
+if (!(Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
+```
+
+1. 준비 스크립트가 CPU용 Qwen3-Embedding-0.6B와 EmbeddingGemma 2의 지정된 버전(합계 약 2.5 GiB)을 받아 6개 파일의 SHA-256을 확인합니다. 최초 실행에는 인터넷과 모델 저장 공간이 필요합니다. 이후에는 같은 파일과 색인을 재사용합니다.
+2. `apps/api/.env`를 열어 `GROQ_API_KEY=`에 본인의 [Groq 키](https://console.groq.com/keys)를 입력하세요. 기본 답변 모델은 `qwen/qwen3.8-27b`입니다.
+3. `npm run dev:web`을 실행하세요. 첫 실행에 앱 패키지를 설치하고 API(3001)와 Expo(8081)를 시작합니다. [로컬 앱](http://localhost:8081)을 열어 기본정보 → 교수 → 새 대화 → 자유질문으로 이동하세요.
+4. **“모의 프로젝트 실습실은 며칠 전까지 예약해야 해?”**라고 물어보세요. 예제 근거는 ‘사용일 이틀 전까지’입니다. 후속 질문으로 “그럼 취소는 언제까지야?”를 보내면 ‘사용일 전날까지’라는 별도 문단을 찾을 수 있습니다. 가상 공지에는 학교 공식 원문이 없어 앱의 공식 출처 링크 목록에서는 제외합니다.
+
+UI만 수정할 때는 Python·키 설정을 생략하고 `npm run dev:web`을 실행해도 됩니다. 실기기는 같은 개발망에서 `npm run dev`가 표시하는 Expo 주소를 사용합니다. 기본 개발 API는 LAN에서 접근할 수 있으므로 신뢰하는 네트워크에서 실행하세요. API만 시작하려면 `npm run api`를 사용합니다. 상태 확인은 [로컬 API 상태](http://localhost:3001/api/health)의 `pipelines.genaius`에서 합니다. `indexReady`는 색인 상태이며 실제 LLM 호출과 임베딩까지 확인하려면 위 질문을 보내세요.
+
+## AWS와 같은 10개 공지로 평가하기
+
+개발 예제는 가상 공지 1건·2문단입니다. AWS 검증판은 고정공지 10건·793개 검색 단위를 사용합니다. **80개 사전 작성 질문과 AWS 답변을 비교할 때는 팀 전용 색인**을 사용하세요. 팀 담당자에게 `genaius-pinned-index.zip`을 비공개로 받아 로컬 API를 종료한 후 아래처럼 풉니다. ZIP은 다운로드 폴더 등 Git 작업 폴더 바깥에 두세요.
+
+```sh
+# macOS/Linux · student-app 폴더에서 실행
+mkdir -p apps/api/data/genaius/index
+unzip -o ~/Downloads/genaius-pinned-index.zip -d apps/api/data/genaius/index
+```
+
+```powershell
+# Windows PowerShell · student-app 폴더에서 실행
+Expand-Archive "$HOME/Downloads/genaius-pinned-index.zip" -DestinationPath apps/api/data/genaius/index -Force
+```
+
+모델 준비를 아직 하지 않았다면 앞의 준비 스크립트를 실행하세요. 이미 활성 색인이 있으면 예제로 교체하지 않습니다. API를 다시 시작하고 상태의 `index.noticeCount=10`, `index.corpusCount=793`, `index.generation` 값이 `0b83d01f28b863b2ce3501df8af2fac105e2305ec0608b4cfa1f2dcb56030822`인지 확인하세요. 대화방을 만들 때 공지별 시나리오를 고르면 다음 질문이 입력창에 준비됩니다. 답변은 해당 방의 이전 실제 답변을 이어서 생성합니다.
+
+## LLM 교체하기
+
+`apps/api/.env`에서 다음 중 하나를 설정합니다. 앱 재빌드나 문서 재임베딩 없이 질의 재작성·가상 문단 생성·관련성 판정·최종 답변에 선택한 모델을 사용합니다. 팀 모델 서버는 OpenAI 호환 `POST /chat/completions`와 한국어 JSON 응답을 지원해야 합니다.
+
+| 사용 위치 | 설정할 값 |
+|---|---|
+| Groq | `GENAIUS_PROVIDER=groq`, `GROQ_MODEL`, `GROQ_API_KEY` |
+| 같은 컴퓨터에서 실행하는 모델 | `GENAIUS_PROVIDER=local`, `GENAIUS_LOCAL_BASE_URL=http://127.0.0.1:11434/v1`, `GENAIUS_LOCAL_MODEL` |
+| 다른 컴퓨터나 클라우드의 팀 모델 | 아래 HTTPS 예시 사용. API 주소에는 서버의 버전 경로까지 입력 |
+
+```dotenv
+GENAIUS_PROVIDER=openai-compatible
+GENAIUS_REMOTE_BASE_URL=https://llm.example.org/v1
+GENAIUS_REMOTE_MODEL=team-model-id
+GENAIUS_REMOTE_API_KEY=
+```
+
+인증이 필요한 팀 서버라면 마지막 줄에 그 서버의 전용 키를 입력합니다. 모델 서버가 `response_format`을 지원하지 않으면 `GENAIUS_REMOTE_RESPONSE_FORMAT=prompt`, 토큰 상한 필드가 다르면 `GENAIUS_REMOTE_TOKEN_FIELD=max_completion_tokens`를 설정합니다. 로컬 서버는 다음 요청부터 파일을 다시 읽습니다. AWS에서 팀 전체의 모델을 바꾸는 절차는 [운영 안내](infra/aws/README.md)에 있습니다.
+
+## 무엇을 수정하고 어디서 확인하나요?
+
+| 수정할 내용 | 파일 |
+|---|---|
+| 교수 선택, 자유·멀티턴 대화방, 진행 단계 UI | [학생 앱 화면](apps/mobile/src/screens/) · [대화 상태](apps/mobile/src/state/) |
+| 공지별 멀티턴 질문 목록 | [평가 질문](apps/mobile/src/evaluation/questions.json) |
+| LLM 단계와 프롬프트 | [파이프라인](apps/api/src/genaius/pipeline.mjs) · [프롬프트](apps/api/src/genaius/prompts.mjs) |
+| BM25, 후보 합치기, 이중 임베딩 재정렬과 순위 결합 | [검색기](apps/api/src/genaius/retrieval.mjs) · [색인과 임베딩](workers/knowledge/genaius/) |
+| 모델 공급자·JSON 출력 검사·재시도 | [모델 연결](apps/api/src/groq.mjs) · [단계별 호출](apps/api/src/genaius/model.mjs) |
+
+개발 중에는 **앱의 대화창에서 진행 단계·답변·출처**를 확인합니다. 로컬 실행 기록은 `apps/api/data/genaius/review-sync/`에 보관합니다. 별도 JSON 기록이 필요하면 `GENAIUS_TRACE_DIR`에 비공개 로컬 폴더의 절대 경로를 지정하세요. AWS 실행은 [팀 검수 사이트](https://kit-professor-ai-review.legendimgod.chatgpt.site/rag-evaluation/dialogues)에 실시간 반영됩니다. 로컬 실험을 해당 사이트에 보내려면 운영자의 검수 전송 자격증명이 필요하며, 이를 비워두어도 로컬 대화와 테스트는 작동합니다.
+
+## 테스트
+
+```sh
+npm --prefix apps/mobile ci
 npm test
 npm run check
-npm --prefix apps/mobile run export
 ```
 
-`npm test`는 로컬 모의 Groq 응답을 사용하므로 API 키와 유료 요청이 필요하지 않습니다. export는 JS/자산 번들 생성이며 APK/IPA 설치 파일을 만드는 명령이 아닙니다.
+자동 테스트는 모의 LLM을 사용합니다. 실제 LLM·두 임베딩 모델·색인을 함께 확인하려면 위 자유질문을 실행하세요. 학교 공지 검증에는 같은 질문·색인 세대·모델 설정을 사용하고 검수 기록의 단계별 소요 시간과 출처를 비교하세요.
 
-팀 작업은 별도 브랜치에서 수정하고 PR로 공유하는 것을 권장합니다.
-
-```sh
-git switch -c feature/my-change
-# 수정 후 위 테스트 실행
-git status --short
-git diff --cached --name-only
-```
-
-## 키 보호
-
-- 실제 `apps/api/.env`는 각자 만들며 Git에서 제외됩니다. 공유 파일은 **키가 비어 있는 `.env.example`**뿐입니다.
-- `git check-ignore -v apps/api/.env`로 제외 여부를 확인하세요. 이미 추적한 파일은 `.gitignore`만으로 보호되지 않습니다.
-- 키를 `.env.example`, 소스, README, `EXPO_PUBLIC_*`, 스크린샷, ZIP에 넣지 마세요. `git add -f`로 `.env`를 강제 추가하지 마세요.
-- 실제 키를 커밋했다면 즉시 Groq에서 폐기·재발급하세요. 최신 파일에서만 지워도 과거 커밋에는 남을 수 있습니다.
-- DB 비밀번호, 수집 문서, 원본 첨부파일, 파싱/임베딩 결과, 검수 사이트, 로컬 모델은 이 폴더에 포함하지 않습니다.
-
-현재 검증 결과와 알려진 제한은 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)를 참고하세요.
+개인 키는 `apps/api/.env`에만 두세요. `EXPO_PUBLIC_*` 값은 학생 기기의 번들에 들어갑니다. SSH 키, 팀 로그인 목록, 실행 이력, 모델 캐시, 실제 공지 색인은 Git에서 제외합니다. GitHub 커밋과 AWS 배포는 별도로 진행합니다.

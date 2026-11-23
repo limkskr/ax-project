@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSources, parseSearchInfo } from './sources';
-import { readPersistedSession, emptySession, openConversation } from './session';
+import { readPersistedSession } from './session';
+import { createConversation, emptySession } from './rooms';
 import { createSessionStore } from '../state/session-store';
 import { buildChatRequest } from './chat';
 import type { StudentProfile } from './types';
@@ -19,12 +20,22 @@ describe('official answer sources', () => {
     expect(parseSearchInfo({ status: 'made_up', notices: [] })).toBeUndefined();
   });
 
+  it('keeps an official article and each distinct attachment alongside the citation', () => {
+    const articleUrl = 'https://www.kumoh.ac.kr/ko/notice.do?mode=view&articleNo=123';
+    const attachment = { fileName: '강좌.xlsx', url: 'https://www.kumoh.ac.kr/ko/notice.do?mode=download&attachNo=42' };
+    const [parsed] = parseSources([{ ...source, articleUrl, fileName: attachment.fileName,
+      attachments: [attachment, { ...attachment }, { fileName: '다른 파일', url: 'https://example.org/file' }] }]);
+    expect(parsed.articleUrl).toBe(articleUrl);
+    expect(parsed.fileName).toBe(attachment.fileName);
+    expect(parsed.attachments).toEqual([attachment]);
+  });
+
   it('persists and restores sources while excluding them and student identifiers from model requests', async () => {
-    const session = openConversation({ ...emptySession('student'), profile }, 'ai-001', 'window', 1);
+    const session = createConversation({ ...emptySession('student'), profile }, 'ai-001');
     let raw = JSON.stringify(session);
     const store = createSessionStore({ read: async () => raw, write: async value => { raw = JSON.stringify(value); } },
       async () => ({ reply: '기말시험은 12월 14~18일이에요. [1]', model: 'test', sources: parseSources([source]), search: parseSearchInfo(search) }));
-    await store.getState().hydrate(); await store.getState().sendMessage('ai-001', '기말시험 일정 알려줘');
+    await store.getState().hydrate(); await store.getState().sendMessage(session.lastRoomId!, '기말시험 일정 알려줘');
     const restored = readPersistedSession(raw)!;
     const history = restored.conversations[0].messages!;
     expect(history[1].sources).toEqual([source]); expect(history[1].search).toEqual(search);
@@ -33,7 +44,7 @@ describe('official answer sources', () => {
   });
 
   it('keeps older messages readable and drops malformed optional source metadata without erasing the conversation', () => {
-    const session = openConversation(emptySession('student'), 'ai-001', 'window', 1);
+    const session = createConversation(emptySession('student'), 'ai-001');
     session.conversations[0].messages = [{ id: 'old', role: 'assistant', content: '예전 답변', createdAt: 1, status: 'complete' }];
     expect(readPersistedSession(JSON.stringify(session))?.conversations[0].messages).toEqual(session.conversations[0].messages);
     const raw = { ...session, conversations: [{ ...session.conversations[0], messages: [{ ...session.conversations[0].messages[0], sources: [{ ...source, url: 'javascript:bad' }] }] }] };

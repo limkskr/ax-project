@@ -8,7 +8,7 @@ export function expoManifestUrl(interfaces = networkInterfaces()) {
 }
 
 export function apiReuseError(health) {
-  return health.network === 'lan' && health.mode === 'groq-only' ? null : '현재 API는 휴대폰 접근이 가능한 서버로 확인되지 않았습니다. API를 실행한 터미널에서 Ctrl+C로 종료하고 프로젝트 루트에서 npm run dev를 다시 실행해 주세요.';
+  return health.network === 'lan' && health.pipelines?.genaius ? null : '현재 API는 휴대폰 접근이 가능한 서버로 확인되지 않았습니다. API를 실행한 터미널에서 Ctrl+C로 종료하고 프로젝트 루트에서 npm run dev를 다시 실행해 주세요.';
 }
 export function expoReuseError(manifest) {
   let host;

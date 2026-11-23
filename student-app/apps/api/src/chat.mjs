@@ -11,7 +11,8 @@ const only = (value, keys) => object(value) && Object.keys(value).every(key => k
 const invalid = () => { throw new PublicError(400, 'INVALID_REQUEST', '질문과 전공 정보를 확인해 주세요. 질문은 2,000자까지 보낼 수 있어요.'); };
 
 export function prepareChat(value) {
-  if (!only(value, ['professorId', 'academicContext', 'messages'])) return invalid();
+  if (!only(value, ['professorId', 'academicContext', 'messages', 'pipeline', 'evaluation'])
+    || (value.pipeline !== undefined && value.pipeline !== 'genaius')) return invalid();
   const professor = catalog.professors.find(row => row.id === value.professorId);
   const context = value.academicContext;
   if (!professor || !only(context, ['grade', 'unitId', 'programId']) || !['1', '2', '3', '4', '5+'].includes(context.grade)) return invalid();
@@ -26,6 +27,12 @@ export function prepareChat(value) {
   });
   const latest = messages.at(-1);
   if (latest.role !== 'user' || latest.content.length > 2000) return invalid();
+  if (value.pipeline === 'genaius') {
+    if (messages.length > 15 || messages.some((m, i) =>
+      m.role !== (i % 2 ? 'assistant' : 'user') || (m.role === 'user' && m.content.length > 2000)))
+      throw new PublicError(400, 'INVALID_HISTORY', 'GenAIus에는 최근 문답 일곱 쌍까지와 이번 질문을 순서대로 보내 주세요.');
+    return { pipeline: 'genaius', messages };
+  }
   const recent = [latest];
   let length = latest.content.length;
   for (let i = messages.length - 2; i >= 0 && recent.length < 8; i--) {
@@ -41,7 +48,11 @@ export function prepareChat(value) {
   return { messages: [{ role: 'system', content: system }, ...recent] };
 }
 
-export async function completeChat(config, prepared, fetchImpl = fetch) {
+export async function completeChat(config, prepared, fetchImpl = fetch, options = {}) {
+  if (prepared.pipeline === 'genaius') {
+    const { runGenaius } = await import('./genaius/pipeline.mjs');
+    return runGenaius(config, prepared.messages, { ...options, fetchImpl });
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
   try {
