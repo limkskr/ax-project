@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readPersistedSession } from './session';
 import { createConversation, emptySession } from './rooms';
 import { reviewTurnUrl } from './chat';
-import questions from '../evaluation/questions.json';
+import questions from '../evaluation/__fixtures__/catalog.json';
+
+vi.mock('../evaluation/catalog', async () => import('../evaluation/__fixtures__/catalog.json'));
 
 const old = { version: 1, userId: 'student', profile: null, lastProfessorId: 'ai-001',
   conversations: [{ professorId: 'ai-001', id: 'window', createdAt: 100, lastOpenedAt: 100 }] };

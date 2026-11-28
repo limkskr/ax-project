@@ -1,3 +1,4 @@
+import { retireQueuedDialogues } from './retired-dialogues.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdir, open } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -67,6 +68,7 @@ async function openStore(directory) {
       db.exec('ALTER TABLE receipts ADD COLUMN scope TEXT');
     if (!db.prepare('PRAGMA table_info(runs)').all().some(row => row.name === 'mode'))
       db.exec("ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'script'");
+    retireQueuedDialogues(db);
   });
   return db;
 }
@@ -164,7 +166,7 @@ function claim(db, now, owner) {
 }
 
 /** Only server-generated GenAIus outcomes are posted, to the fixed private review Site. */
-export function createReviewSync({ getConfig, fetchImpl = fetch, directory, intervalMs = 10000, clock = Date.now } = {}) {
+export function createReviewSync({ getConfig, fetchImpl = fetch, catalog, directory, intervalMs = 10000, clock = Date.now } = {}) {
   let store, timer, draining, closed = false;
   const live = createProgressReporter({ fetchImpl });
   async function database() {
@@ -225,7 +227,7 @@ export function createReviewSync({ getConfig, fetchImpl = fetch, directory, inte
     setImmediate(() => { void drain().catch(() => {}); }).unref();
   }
   async function begin(metadata, messages, settings = getConfig()) {
-    const meta = reviewRequest(metadata, messages, settings);
+    const meta = reviewRequest(metadata, messages, settings, catalog);
     if (meta.status) return meta;
     if (closed) return { status: 'unavailable', reason: 'shutting_down' };
     try {
@@ -256,7 +258,7 @@ export function createReviewSync({ getConfig, fetchImpl = fetch, directory, inte
   }
   async function record(metadata, messages, result, failure, owner, settings = getConfig()) {
     const trace = failure?.trace ?? result?.trace;
-    const meta = reviewRequest(metadata, messages, settings);
+    const meta = reviewRequest(metadata, messages, settings, catalog);
     if (meta.status) return meta;
     if (!confirmedTrace(meta, trace)) return denied('unconfirmed_trace');
     if (closed) return { status: 'unavailable', reason: 'shutting_down' };
@@ -295,6 +297,6 @@ export function createReviewSync({ getConfig, fetchImpl = fetch, directory, inte
     return { configured: ready(getConfig()), ...counts, delivered: db.prepare('SELECT COUNT(*) n FROM receipts').get().n,
       ...(recent && { lastAttempt: recent }) };
   }
-  const watch = (metadata, messages, settings) => live.watch(reviewRequest(metadata, messages, settings), settings);
+  const watch = (metadata, messages, settings) => live.watch(reviewRequest(metadata, messages, settings, catalog), settings);
   return { begin, release, record, watch, start, drain, close, status };
 }

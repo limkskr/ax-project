@@ -39,7 +39,7 @@ function matchesQuestion(trace: Trace, room: Conversation, content: string, stat
 }
 
 export function createSessionStore(repository: SessionRepository, transport?: ChatTransport,
-  saveTrace?: (trace: Trace) => Promise<void>) {
+  saveTrace?: (trace: Trace) => Promise<void>, removeTraces?: (ids: string[]) => Promise<void>) {
   let queue = Promise.resolve();
   const missingTraces = new Map<string, { roomId: string; messageId: string; trace: Trace }>();
   const traceError = '실행 기록을 기기에 저장하지 못했어요. 다시 저장해 주세요.';
@@ -167,6 +167,7 @@ export function createSessionStore(repository: SessionRepository, transport?: Ch
         try {
           const restored = restoreSession(await repository.read());
           if (restored) {
+            if (restored.retiredTraceIds?.length) await removeTraces?.(restored.retiredTraceIds);
             set({ session: restored.session, chatErrors: failedRoomErrors(restored.session.conversations) });
             if (restored.needsSave) await persist(restored.session);
           }

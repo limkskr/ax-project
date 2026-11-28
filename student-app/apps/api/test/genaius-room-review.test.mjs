@@ -10,7 +10,7 @@ import { createReviewSync } from '../src/genaius/review-sync.mjs';
 import { prompts } from '../src/genaius/prompts.mjs';
 import { createApiServer } from '../src/server.mjs';
 
-const catalog = JSON.parse(await readFile(new URL('../../mobile/src/evaluation/questions.json', import.meta.url), 'utf8'));
+const catalog = JSON.parse(await readFile(new URL('../../mobile/src/evaluation/__fixtures__/catalog.json', import.meta.url), 'utf8'));
 const script = catalog.conversations[0];
 const settings = { apiKey: 'fixture-model-key', model: 'review-test', genaiusReviewToken: 'fixture-site-token',
   genaiusReviewWriteKey: 'fixture-site-writer', genaiusTimeoutMs: 4000 };
@@ -28,7 +28,7 @@ async function context(t) {
   const sent = [], live = [], calls = [];
   const model = {};
   async function serve() {
-    const publisher = createReviewSync({ directory, getConfig: () => settings, fetchImpl: async (_url, options) => {
+    const publisher = createReviewSync({ catalog, directory, getConfig: () => settings, fetchImpl: async (_url, options) => {
       if (_url.endsWith('/progress')) {
         live.push(JSON.parse(options.body));
         return Response.json({ ok: true });

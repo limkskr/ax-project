@@ -61,7 +61,7 @@ def release(archive, workdir):
     files, _ = index_files()
     files += [API / 'src' / (name + '.mjs') for name in ('server', 'chat', 'config', 'groq', 'chat-intent', 'errors')]
     files += sorted((API / 'src/genaius').glob('*.mjs'))
-    files += [MOBILE / 'src/catalog/catalog.json', MOBILE / 'src/evaluation/questions.json']
+    files += [MOBILE / 'src/catalog/catalog.json', MOBILE / 'src/evaluation/questions.json', MOBILE / 'src/evaluation/retired-scripts.json']
     files += [ROOT / 'workers/knowledge/genaius' / name for name in
               ('encoder.py', 'cpu_encoder.py', 'requirements-cpu.txt', 'cpu-models.sha256', 'export_source.py', 'lexical.mjs')]
     files += [ROOT / 'infra/aws' / name for name in ('Caddyfile', 'kit-ai.service', 'install.sh', 'team-user.sh', 'check-retrieval.mjs')]

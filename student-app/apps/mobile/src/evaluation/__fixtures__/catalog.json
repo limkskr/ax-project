@@ -1,0 +1,19 @@
+{
+  "id": "test-only",
+  "conversations": [
+    {
+      "id": "test-script",
+      "label": "테스트",
+      "turns": [
+        {
+          "id": "test-turn-1",
+          "question": "테스트 질문 1"
+        },
+        {
+          "id": "test-turn-2",
+          "question": "테스트 질문 2"
+        }
+      ]
+    }
+  ]
+}

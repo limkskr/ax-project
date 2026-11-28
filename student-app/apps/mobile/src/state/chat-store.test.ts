@@ -4,8 +4,10 @@ import type { SessionData, StudentProfile } from '../domain/types';
 import { ChatError, type ChatRequest, type ChatTransport } from '../domain/chat';
 import type { ProgressEvent, ProgressSnapshot } from '../domain/progress';
 import type { Trace } from '../evaluation/types';
-import questions from '../evaluation/questions.json';
+import questions from '../evaluation/__fixtures__/catalog.json';
 import { createSessionStore } from './session-store';
+
+vi.mock('../evaluation/catalog', async () => import('../evaluation/__fixtures__/catalog.json'));
 
 const profile: StudentProfile = { name: '개인 이름', studentNumber: '20269999', grade: '2', unitId: 'computing', programId: 'ai' };
 const saved = createConversation({ ...emptySession('student'), profile }, 'ai-001');
@@ -240,7 +242,7 @@ describe('professor-specific chat', () => {
     }
     expect(await resumed.getState().sendMessage(id, script.turns[0].question)).toBe(false);
     const room = resumed.getState().session.conversations.find(r => r.id === id)!;
-    expect(room.messages).toHaveLength(16);
+    expect(room.messages).toHaveLength(script.turns.length * 2);
     expect(room.messages[0].id).toBe(failed.messages[0].id);
     for (const [i, target] of script.turns.entries()) {
       const request = requests[i + 1];
@@ -254,7 +256,7 @@ describe('professor-specific chat', () => {
   });
 
   it('refuses a general-model or mismatched trace for a scripted question and keeps its place', async () => {
-    const script = questions.conversations[2];
+    const script = questions.conversations[0];
     let sends = 0;
     const { store } = await setup(async () => ({ model: 'wrong-response', reply: '어긋난 답변',
       ...(++sends === 1 ? {} : { trace: trace('다른 대화방의 질문') }) }));

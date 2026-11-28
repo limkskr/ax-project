@@ -1,5 +1,5 @@
 import { getProfessor } from '../catalog';
-import questions from '../evaluation/questions.json';
+import questions from '../evaluation/catalog';
 import type { Script } from '../evaluation/types';
 import type { Conversation, ReviewTurn, SessionData } from './types';
 

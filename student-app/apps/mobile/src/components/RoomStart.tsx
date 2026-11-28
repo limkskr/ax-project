@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, ChevronRight, ListOrdered, MessageSquare, X } from 'lucide-react-native';
-import catalog from '../evaluation/questions.json';
+import catalog from '../evaluation/catalog';
 import { colors, fonts } from '../theme';
 
 export function RoomStart({
@@ -13,7 +13,7 @@ export function RoomStart({
   onClose?(): void;
   initialScripted?: boolean;
 }) {
-  const [chooseNotice, setChooseNotice] = useState(initialScripted);
+  const [chooseNotice, setChooseNotice] = useState(initialScripted && catalog.conversations.length > 0);
   return (
     <View style={s.box}>
       <View style={s.head}>
@@ -65,12 +65,14 @@ export function RoomStart({
             detail="궁금한 내용을 직접 입력해요."
             onPress={() => onCreate()}
           />
-          <Choice
-            icon={<ListOrdered size={21} color="#386F65" />}
-            title="멀티턴 테스트"
-            detail="공지 하나를 고르고 준비된 질문을 순서대로 보내요."
-            onPress={() => setChooseNotice(true)}
-          />
+          {catalog.conversations.length > 0 && (
+            <Choice
+              icon={<ListOrdered size={21} color="#386F65" />}
+              title="멀티턴 테스트"
+              detail="공지 하나를 고르고 준비된 질문을 순서대로 보내요."
+              onPress={() => setChooseNotice(true)}
+            />
+          )}
         </View>
       )}
     </View>

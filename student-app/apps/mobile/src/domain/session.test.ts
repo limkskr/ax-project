@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validateProfile } from './profile';
 import { createConversation, emptySession, openProfessor, openRoom } from './rooms';
-import { readPersistedSession } from './session';
+import retiredScripts from '../evaluation/retired-scripts.json';
+import { readPersistedSession, restoreSession } from './session';
 import type { ProfileInput } from './types';
 const profile: ProfileInput = { name: '금오인', studentNumber: '20261001', grade: '2', unitId: 'computing', programId: 'ai' };
 describe('profile validation', () => {
@@ -75,4 +76,19 @@ describe('saved session restore', () => {
     expect(restored?.lastRoomId).toBeNull();
     expect(readPersistedSession(JSON.stringify(restored))).toEqual(restored);
   });
+});
+
+it('removes retired rooms and their traces while retaining a private conversation and its selection', () => {
+  const session = createConversation(emptySession('student'), 'ai-001');
+  const current = session.conversations[0];
+  const message = { id: 'user', role: 'user', content: '개인 대화', createdAt: 1, status: 'complete', traceId: 'shared' };
+  const kept = { ...current, messages: [message] };
+  const removed = { ...current, id: 'retired', mode: 'scripted', scriptId: retiredScripts[0],
+    reviewRunId: 'retired-run', messages: [message, { ...message, id: 'other', traceId: 'retired-trace' }] };
+  const restored = restoreSession(JSON.stringify({ ...session, conversations: [kept, removed], lastRoomId: removed.id }));
+  expect(restored?.needsSave).toBe(true);
+  expect(restored?.retiredTraceIds).toEqual(['retired-trace']);
+  expect(restored?.session.conversations).toEqual([kept]);
+  expect(restored?.session.lastRoomId).toBe(current.id);
+  expect(restoreSession(JSON.stringify(restored?.session))?.needsSave).toBe(false);
 });

@@ -3,12 +3,12 @@ import {runNext} from './dialogue';
 import {buildChatRequest, type ChatRequest} from '../domain/chat';
 import type {CompletedTurn, Trace} from './types';
 import type {ChatMessage} from '../domain/types';
-import data from './questions.json';
+import data from './__fixtures__/catalog.json';
 
 const profile = {grade:'2',unitId:'computing',programId:'ai'};
 function trace(question:string): Trace { return {id:'test-only',pipeline:'genaius',question,status:'completed',elapsedMs:1,steps:[]}; }
 describe('공지별 독립적인 실대화 재생', () => {
-  it('sends all 80 turns in order with actual previous answers, without source or grading hints', async()=>{
+  it('sends every turn in order with actual previous answers, without source or grading hints', async()=>{
     let count=0;
     for (const script of data.conversations) {
       const rows:CompletedTurn[]=[];
@@ -21,7 +21,7 @@ describe('공지별 독립적인 실대화 재생', () => {
         }); rows.push(t);
       }
     }
-    expect(count).toBe(80);
+    expect(count).toBe(2);
   });
   it('binds a scripted review run outside model messages, without a notice title or answer key',async()=>{
     const script=data.conversations[0], q=script.turns[0];
