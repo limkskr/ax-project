@@ -12,7 +12,7 @@ import { prepareChat } from '../src/chat.mjs';
 import { createApiServer } from '../src/server.mjs';
 import { importReviewedRun } from '../scripts/sync-genaius-review.mjs';
 
-const benchmark = JSON.parse(await readFile(new URL('../../mobile/src/evaluation/questions.json', import.meta.url), 'utf8'));
+const benchmark = JSON.parse(await readFile(new URL('../../mobile/src/evaluation/__fixtures__/catalog.json', import.meta.url), 'utf8'));
 const script = benchmark.conversations[0];
 const secret = 'test-secret-site-access-12345';
 const writer = 'test-secret-writer-54321';
@@ -39,7 +39,7 @@ async function temporary(t) {
 
 test('only exact scripted prefixes with locally confirmed replies enter the private outbox', async t => {
   const directory = await temporary(t);
-  const publisher = createReviewSync({ directory, getConfig: () => settings, fetchImpl: () => assert.fail('offline') });
+  const publisher = createReviewSync({ catalog: benchmark, directory, getConfig: () => settings, fetchImpl: () => assert.fail('offline') });
   t.after(() => publisher.close());
   const run = randomUUID(), started = new Date().toISOString();
   const first = answer(1), second = answer(2);
@@ -84,7 +84,7 @@ test('cross-context retries and restarts preserve ordered events, redact secrets
     return Response.json(malformed ? { ok: true, traceId: 'wrong' } : acknowledgement(body));
   };
   // Keep one credential map for redaction. The test clock and a failed receipt exercise real durable retries.
-  const options = { directory, getConfig: () => enabled, fetchImpl, clock: () => tick };
+  const options = { catalog: benchmark, directory, getConfig: () => enabled, fetchImpl, clock: () => tick };
   const original = createReviewSync(options);
   await original.record(meta(run, 1, started), [message(1)], first);
   await original.record(meta(run, 2, started), secondMessages, second);
@@ -108,7 +108,7 @@ test('a failed server trace can be published then superseded by a real successfu
   const directory = await temporary(t);
   let config = settings;
   const sent = [];
-  const publisher = createReviewSync({ directory, getConfig: () => config, fetchImpl: async (_url, options) => {
+  const publisher = createReviewSync({ catalog: benchmark, directory, getConfig: () => config, fetchImpl: async (_url, options) => {
     const data = JSON.parse(gunzipSync(options.body).toString('utf8')); sent.push(data); return Response.json(acknowledgement(data));
   } });
   t.after(() => publisher.close());
@@ -139,7 +139,7 @@ test('a previously delivered scripted room resumes from its old outbox schema an
     old.prepare('INSERT INTO receipts VALUES(?,?)').run(first.trace.id, 0);
   } finally { old.close(); }
   await archiveRun(config.genaiusTraceDir, first.trace);
-  const publisher = createReviewSync({ directory, getConfig: () => config });
+  const publisher = createReviewSync({ catalog: benchmark, directory, getConfig: () => config });
   t.after(() => publisher.close());
   const replay = await publisher.begin(meta(run, 1, started), [message(1)]);
   assert.equal(replay.status, 'replay');
@@ -157,7 +157,7 @@ test('a previously delivered scripted room resumes from its old outbox schema an
 
 test('a removed run is refused before generation and by the historical archive importer', async t => {
   const directory = await temporary(t);
-  const publisher = createReviewSync({ directory, getConfig: () => settings });
+  const publisher = createReviewSync({ catalog: benchmark, directory, getConfig: () => settings });
   t.after(() => publisher.close());
   await publisher.status();
   const { DatabaseSync } = await import('node:sqlite');
@@ -181,7 +181,7 @@ test('the API accepts metadata only outside model context, publishes no ordinary
   const prepared = prepareChat({ ...ordinary, pipeline: 'genaius' });
   assert.equal(prepared.evaluation, undefined);
   const providerBodies = [], calls = [];
-  const publisher = createReviewSync({ directory: await temporary(t), getConfig: () => settings });
+  const publisher = createReviewSync({ catalog: benchmark, directory: await temporary(t), getConfig: () => settings });
   publisher.record = async (...args) => { calls.push(args); throw Error('disk full'); };
   const server = createApiServer({ getConfig: () => settings, reviewPublisher: publisher, retrieval: {
     loadIndex: async () => ({ passages: [], metadata: {} }), bm25: () => [],
@@ -212,7 +212,7 @@ test('the API accepts metadata only outside model context, publishes no ordinary
 test('local replay imports only the protected archive, validating actual prior prompts and outputs', async t => {
   const directory = await temporary(t);
   const config = { ...settings, genaiusTraceDir: join(directory, 'archive') };
-  const publisher = createReviewSync({ directory: join(directory, 'queue'), getConfig: () => config });
+  const publisher = createReviewSync({ catalog: benchmark, directory: join(directory, 'queue'), getConfig: () => config });
   t.after(() => publisher.close());
   const completed = [];
   const history = [];

@@ -29,3 +29,14 @@ export async function writeRecord(key: string, value: unknown): Promise<void> {
     tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(tx.error);
   });
 }
+
+export async function removeTraces(ids: string[]): Promise<void> {
+  const connection = await db();
+  return new Promise((resolve, reject) => {
+    const tx = connection.transaction('records', 'readwrite');
+    const records = tx.objectStore('records');
+    for (const id of ids) records.delete('trace/' + id);
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error);
+  });
+}

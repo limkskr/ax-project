@@ -1,4 +1,4 @@
-import questions from '../evaluation/questions.json';
+import questions from '../evaluation/catalog';
 import type { Trace } from '../evaluation/types';
 import { freeBenchmarkId } from './rooms';
 import type { ProgressEvent } from './progress';

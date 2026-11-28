@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { privateHistory, reviewSecrets } from './privacy.mjs';
 
-const catalog = JSON.parse(readFileSync(new URL('../../../mobile/src/evaluation/questions.json', import.meta.url), 'utf8'));
-const scripts = new Map(catalog.conversations.map(script => [script.id, script]));
+export const defaultCatalog = JSON.parse(readFileSync(new URL('../../../mobile/src/evaluation/questions.json', import.meta.url), 'utf8'));
 const scriptedFields = ['benchmarkId', 'conversationId', 'turnId', 'runId', 'startedAt'];
 const freeFields = [...scriptedFields, 'mode', 'ordinal'];
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
@@ -22,7 +21,7 @@ function validRun(runId, startedAt) {
   return !!expo && Math.abs(parseInt(expo[1], 36) - time) < 60000;
 }
 
-export function reviewRequest(metadata, messages, config) {
+export function reviewRequest(metadata, messages, config, catalog = defaultCatalog) {
   const free = metadata?.mode === 'free';
   const mismatch = denied(free ? 'free_mismatch' : 'script_mismatch');
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) ||
@@ -38,7 +37,7 @@ export function reviewRequest(metadata, messages, config) {
         !Number.isSafeInteger(ordinal) || ordinal < 1 || typeof metadata.turnId !== 'string' ||
         !(uuid.test(metadata.turnId) || appId.test(metadata.turnId))) return mismatch;
   } else {
-    const script = scripts.get(metadata.conversationId);
+    const script = catalog.conversations.find(entry => entry.id === metadata.conversationId);
     if (metadata.benchmarkId !== catalog.id || !script) return mismatch;
     ordinal = script.turns.findIndex(turn => turn.id === metadata.turnId) + 1;
     if (!ordinal || messages.length !== 2 * ordinal - 1 ||

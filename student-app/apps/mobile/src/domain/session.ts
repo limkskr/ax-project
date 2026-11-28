@@ -1,3 +1,4 @@
+import retiredScripts from '../evaluation/retired-scripts.json';
 import { getProfessor } from '../catalog';
 import { validateProfile } from './profile';
 import { readExecutionSummary } from './progress';
@@ -88,13 +89,20 @@ export function profileFromOldStorage(raw: string | null): SessionData {
   return session;
 }
 
-export function restoreSession(raw: string | null): { session: SessionData; needsSave: boolean } | null {
+export function restoreSession(raw: string | null): { session: SessionData; needsSave: boolean; retiredTraceIds?: string[] } | null {
   if (raw === null) return null;
   const value: unknown = JSON.parse(raw);
   if (!object(value) || (value.version !== 1 && value.version !== 2) || !text(value.userId) ||
     !Array.isArray(value.conversations)) return invalid();
   if (value.version === 1) return { session: profileFromOldStorage(raw), needsSave: true };
-  const conversations = value.conversations.map(readRoom);
+  const remaining = value.conversations.filter(room => !(room?.mode === 'scripted' && retiredScripts.includes(room.scriptId)));
+  const traces = (rooms: typeof remaining) => rooms.flatMap(room =>
+    Array.isArray(room?.messages) ? room.messages.flatMap((message: Record<string, unknown>) =>
+      [message?.traceId, object(message?.unconfirmedReply) && message.unconfirmedReply.traceId].filter(text)) : []);
+  const removed = value.conversations.filter(room => room?.mode === 'scripted' && retiredScripts.includes(room.scriptId));
+  const retainedTraceIds = new Set(traces(remaining));
+  const retiredTraceIds = [...new Set<string>(traces(removed))].filter(id => !retainedTraceIds.has(id));
+  const conversations = remaining.map(readRoom);
   if (new Set(conversations.map(room => room.id)).size !== conversations.length) return invalid();
   if (new Set(conversations.map(room => room.reviewRunId)).size !== conversations.length) return invalid();
   const lastProfessorId = text(value.lastProfessorId) && getProfessor(value.lastProfessorId) ? value.lastProfessorId : null;
@@ -103,10 +111,10 @@ export function restoreSession(raw: string | null): { session: SessionData; need
   const selected = Array.isArray(value.professorIds) ? value.professorIds.filter(text) : [];
   const professorIds = [...new Set([...selected, ...conversations.map(room => room.professorId),
     ...(lastProfessorId ? [lastProfessorId] : [])])];
-  const interrupted = value.conversations.some(room =>
+  const interrupted = remaining.some(room =>
     room.messages.some((message: Record<string, unknown>) => message.status === 'pending'));
   return { session: { version: 2, userId: value.userId, profile: readProfile(value.profile),
-    conversations, professorIds, lastProfessorId, lastRoomId: lastRoom?.id ?? null }, needsSave: interrupted };
+    conversations, professorIds, lastProfessorId, lastRoomId: lastRoom?.id ?? null }, ...(retiredTraceIds.length > 0 && { retiredTraceIds }), needsSave: interrupted || remaining.length !== value.conversations.length };
 }
 
 export function readPersistedSession(raw: string | null): SessionData | null {

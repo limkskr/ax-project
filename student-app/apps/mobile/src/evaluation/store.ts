@@ -16,3 +16,10 @@ export async function readRecord<T>(key: string): Promise<T | null> {
 export async function writeRecord(key: string, value: unknown) {
   await (await db()).runAsync('INSERT INTO records VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
 }
+
+export async function removeTraces(ids: string[]): Promise<void> {
+  const connection = await db();
+  await connection.withTransactionAsync(async () => {
+    for (const id of ids) await connection.runAsync('DELETE FROM records WHERE key = ?', 'trace/' + id);
+  });
+}

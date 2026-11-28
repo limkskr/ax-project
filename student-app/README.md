@@ -1,6 +1,6 @@
 # 국립금오공과대학교 교수AI · 학생 앱과 GenAIus
 
-교수를 선택해 자유질문이나 멀티턴 시나리오를 실행하는 Expo 앱과 GenAIus 서버입니다. 팀원은 같은 파이프라인에서 프롬프트, 검색 방식, LLM을 바꿔 결과를 비교할 수 있습니다. 배포판을 바로 사용하려면 팀 계정으로 [학생 웹앱](https://kit-54-218-78-97.sslip.io)에 로그인하세요.
+교수를 선택해 자유질문을 보내는 Expo 앱과 GenAIus 서버입니다. 팀원은 같은 파이프라인에서 프롬프트, 검색 방식, LLM을 바꿔 결과를 비교할 수 있습니다. 배포판을 바로 사용하려면 팀 계정으로 [학생 웹앱](https://kit-54-218-78-97.sslip.io)에 로그인하세요.
 
 ## 처음 실행하기
 
@@ -38,7 +38,7 @@ UI만 수정할 때는 Python·키 설정을 생략하고 `npm run dev:web`을 �
 
 ## AWS와 같은 10개 공지로 평가하기
 
-개발 예제는 가상 공지 1건·2문단입니다. AWS 검증판은 고정공지 10건·793개 검색 단위를 사용합니다. **80개 사전 작성 질문과 AWS 답변을 비교할 때는 팀 전용 색인**을 사용하세요. 팀 담당자에게 `genaius-pinned-index.zip`을 비공개로 받아 로컬 API를 종료한 후 아래처럼 풉니다. ZIP은 다운로드 폴더 등 Git 작업 폴더 바깥에 두세요.
+개발 예제는 가상 공지 1건·2문단입니다. AWS 검증판은 고정공지 10건·793개 검색 단위를 사용합니다. 같은 공지를 검색하려면 팀 전용 색인을 사용하세요. 팀 담당자에게 `genaius-pinned-index.zip`을 비공개로 받아 로컬 API를 종료한 후 아래처럼 풉니다. ZIP은 다운로드 폴더 등 Git 작업 폴더 바깥에 두세요.
 
 ```sh
 # macOS/Linux · student-app 폴더에서 실행
@@ -51,7 +51,7 @@ unzip -o ~/Downloads/genaius-pinned-index.zip -d apps/api/data/genaius/index
 Expand-Archive "$HOME/Downloads/genaius-pinned-index.zip" -DestinationPath apps/api/data/genaius/index -Force
 ```
 
-모델 준비를 아직 하지 않았다면 앞의 준비 스크립트를 실행하세요. 이미 활성 색인이 있으면 예제로 교체하지 않습니다. API를 다시 시작하고 상태의 `index.noticeCount=10`, `index.corpusCount=793`, `index.generation` 값이 `0b83d01f28b863b2ce3501df8af2fac105e2305ec0608b4cfa1f2dcb56030822`인지 확인하세요. 대화방을 만들 때 공지별 시나리오를 고르면 다음 질문이 입력창에 준비됩니다. 답변은 해당 방의 이전 실제 답변을 이어서 생성합니다.
+모델 준비를 아직 하지 않았다면 앞의 준비 스크립트를 실행하세요. 이미 활성 색인이 있으면 예제로 교체하지 않습니다. API를 다시 시작하고 상태의 `index.noticeCount=10`, `index.corpusCount=793`, `index.generation` 값이 `0b83d01f28b863b2ce3501df8af2fac105e2305ec0608b4cfa1f2dcb56030822`인지 확인하세요. 새 대화방에서 공지에 관한 질문을 입력합니다. 답변은 해당 방의 이전 실제 답변을 이어서 생성합니다.
 
 ## LLM 교체하기
 
@@ -76,8 +76,8 @@ GENAIUS_REMOTE_API_KEY=
 
 | 수정할 내용 | 파일 |
 |---|---|
-| 교수 선택, 자유·멀티턴 대화방, 진행 단계 UI | [학생 앱 화면](apps/mobile/src/screens/) · [대화 상태](apps/mobile/src/state/) |
-| 공지별 멀티턴 질문 목록 | [평가 질문](apps/mobile/src/evaluation/questions.json) |
+| 교수 선택, 자유질문 대화방, 진행 단계 UI | [학생 앱 화면](apps/mobile/src/screens/) · [대화 상태](apps/mobile/src/state/) |
+| 평가 질문 카탈로그 (현재 비어 있음) | [평가 질문](apps/mobile/src/evaluation/questions.json) |
 | LLM 단계와 프롬프트 | [파이프라인](apps/api/src/genaius/pipeline.mjs) · [프롬프트](apps/api/src/genaius/prompts.mjs) |
 | BM25, 후보 합치기, 이중 임베딩 재정렬과 순위 결합 | [검색기](apps/api/src/genaius/retrieval.mjs) · [색인과 임베딩](workers/knowledge/genaius/) |
 | 모델 공급자·JSON 출력 검사·재시도 | [모델 연결](apps/api/src/groq.mjs) · [단계별 호출](apps/api/src/genaius/model.mjs) |
